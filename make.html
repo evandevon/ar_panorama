@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>360° Tour Maker</title>
   <meta name="description" content="Make a 360° tour in your browser: choose a 360° photo, add pictures, videos, sounds and words, and print a QR code. No sign-in.">
-  <link rel="stylesheet" href="css/create.css?v=20261125c">
-  <link rel="stylesheet" href="css/maker.css?v=20261125c">
+  <link rel="stylesheet" href="css/create.css?v=20261129b">
+  <link rel="stylesheet" href="css/maker.css?v=20261129b">
   <script src="vendor/qrcode.js"></script>
-  <script src="js/settings.js?v=20261125c"></script>
-  <script src="js/sources.js?v=20261125c"></script>
-  <script src="js/library.js?v=20261125c"></script>
-  <script src="js/spots.js?v=20261125c"></script>
+  <script src="js/settings.js?v=20261129b"></script>
+  <script src="js/sources.js?v=20261129b"></script>
+  <script src="js/library.js?v=20261129b"></script>
+  <script src="js/spots.js?v=20261129b"></script>
 </head>
 <body class="style-a">
 <!--
@@ -239,7 +239,7 @@
         <details class="disc lib-box" id="lib-box">
           <summary><span class="disc-t">Class link library <span class="lib-n" id="lib-n"></span></span><span class="disc-sub">List the class’s links in a Google Sheet once, then pupils pick from them</span></summary>
           <div class="disc-body">
-            <p class="help">Make a <b>Google Sheet</b> with four columns, in this order: <b>Number | Type | Name | Link</b> (one link per row, under a heading row). <b>Type</b> is one of <b>image</b>, <b>video</b>, <b>sound</b>, <b>3D</b>, <b>link</b>, <b>document</b> or <b>room</b> (a 360° photo; a capital first letter is fine). Leave Type empty to offer it everywhere. Share the sheet as <b>Anyone with the link → Viewer</b> and paste its address here. QR codes then only hold short numbers like <b>#3</b>, and fixing a link in the sheet fixes every tour that uses it.</p>
+            <p class="help">Make a <b>Google Sheet</b> with four columns, in this order: <b>Number | Type | Name | Link</b> (one link per row, under a heading row). <b>Type</b> is one of <b>image</b>, <b>video</b>, <b>sound</b>, <b>3D</b>, <b>link</b>, <b>document</b> or <b>room</b> (a 360° photo, which pupils can start in; a capital first letter is fine). Leave Type empty to offer it everywhere. Share the sheet as <b>Anyone with the link → Viewer</b> and paste its address here. QR codes then only hold short numbers like <b>#3</b>, and fixing a link in the sheet fixes every tour that uses it.</p>
             <p><button type="button" class="btn small ghost" id="lib-heading">Copy the heading row</button> <span class="help-inline" id="lib-heading-out">— then click cell A1 of a new Google Sheet and paste</span></p>
             <label for="in-lib">Google Sheet link</label>
             <input id="in-lib" type="url" inputmode="url" placeholder="https://docs.google.com/spreadsheets/d/…" aria-describedby="lib-status">
@@ -247,8 +247,25 @@
             <div class="actions lib-actions" id="lib-actions" hidden>
               <button type="button" class="btn small" id="lib-check">Check every link</button>
               <button type="button" class="btn small ghost" id="lib-reload">Reload the sheet</button>
-              <button type="button" class="btn small ghost" id="lib-share">Copy a maker link for pupils</button>
               <a class="btn small ghost" id="lib-open" target="_blank" rel="noopener">Open the sheet</a>
+            </div>
+            <div class="a-lib-contents" id="a-lib-contents" hidden>
+              <div class="a-lib-contents-head">
+                <h4 class="a-pupil-h" id="a-lib-contents-h">What’s in it</h4>
+                <button type="button" class="btn small" id="a-lib-make">Make a tour with it</button>
+              </div>
+              <div id="a-lib-groups"></div>
+            </div>
+            <div class="a-pupil-link" id="lib-start-box" hidden>
+              <h4 class="a-pupil-h">The link for your pupils</h4>
+              <label for="lib-start">Where pupils start</label>
+              <select id="lib-start" aria-describedby="lib-start-help"></select>
+              <span class="lib-start-other" id="lib-start-other" hidden>
+                <label for="lib-start-url">Link to the 360° photo</label>
+                <input id="lib-start-url" type="url" inputmode="url" placeholder="https://drive.google.com/file/d/…">
+              </span>
+              <p class="help" id="lib-start-help">Pupils open the maker with your library ready, already in this room. They can still change room with the <b>Room</b> button.</p>
+              <button type="button" class="btn small" id="lib-share">Copy the link for pupils</button>
             </div>
             <div class="lib-report" id="lib-report" aria-live="polite"></div>
           </div>
@@ -373,7 +390,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toast-text"></span><button type="button" class="toast-btn" id="toast-btn">Undo</button></div>
 
-<script src="js/create.js?v=20261125c"></script>
-<script src="js/maker-a.js?v=20261125c"></script>
+<script src="js/create.js?v=20261129b"></script>
+<script src="js/maker-a.js?v=20261129b"></script>
 </body>
 </html>

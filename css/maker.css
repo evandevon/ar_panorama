@@ -265,3 +265,24 @@ body.style-a:not(.has-room) .a-inroom { display: none; }
 .style-a .sp-status.ok:not(.share) { display: none; }
 /* while editing, Done closes the card, so the card's own open/close arrow isn't needed */
 .style-a .a-side.editing .spot-card.open .sc-toggle .chev { display: none; }
+
+/* Settings → Class link library: the pupil link, with where pupils start (29 Nov) */
+.a-pupil-link { margin-top: 14px; padding: 14px 16px; border: 2px solid color-mix(in srgb, var(--select) 45%, var(--line)); border-radius: 14px; background: var(--select-bg); }
+.a-pupil-h { margin: 0 0 8px; font: 900 1rem/1.2 var(--sans); color: var(--select-text); }
+.a-pupil-link select, .a-pupil-link input { width: 100%; }
+.lib-start-other { display: block; margin-top: 8px; }
+.lib-start-other[hidden] { display: none; }
+.a-pupil-link #lib-share { margin-top: 10px; }
+
+/* Settings → Class link library → What's in it (29 Nov) */
+.a-lib-contents { margin-top: 14px; padding: 14px 16px; border: 2px solid var(--line); border-radius: 14px; background: #fff; }
+.a-lib-contents-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.a-lib-contents-head .a-pupil-h { margin: 0; color: var(--ink); }
+.a-lib-group { margin-top: 10px; padding-left: 10px; border-left: 4px solid var(--kc, var(--line-strong)); }
+.a-lib-group h5 { margin: 0 0 4px; font: 800 .82rem/1.2 var(--sans); letter-spacing: .04em; text-transform: uppercase; color: color-mix(in srgb, var(--kc, var(--ink)) 70%, var(--ink)); }
+.a-lib-group ul { margin: 0; padding: 0; list-style: none; }
+.a-lib-group li { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: .92rem; }
+.a-lib-group li + li { border-top: 1px solid var(--line); }
+.a-lib-num { min-width: 2.6em; font-weight: 800; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.a-lib-row-name { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a-lib-group a { font-weight: 800; font-size: .85rem; }

@@ -161,7 +161,71 @@
       rl.appendChild(b);
     });
   }
-  document.addEventListener('maker:library', e => { entries = e.detail.entries || []; drawLibrary(); });
+  document.addEventListener('maker:library', e => { entries = e.detail.entries || []; drawLibrary(); drawStart(); drawContents(); });
+
+  // Settings → Class link library → What's in it: the sheet's rows by kind, as soon as it loads (29 Nov)
+  const GROUPS = [['pano', 'Photospheres'], ['image', 'Pictures'], ['video', 'Videos'], ['audio', 'Sounds'], ['model', '3D models'],
+    ['link', 'Links'], ['doc', 'Documents'], ['', 'For any kind of thing']];
+  function drawContents() {
+    $('a-lib-contents').hidden = !entries.length;
+    const box = $('a-lib-groups');
+    box.innerHTML = '';
+    GROUPS.forEach(([type, title]) => {
+      const rows = entries.filter(en => type ? en.type === type : (!en.type || en.type === 'unknown'));
+      if (!rows.length) return;
+      const g = document.createElement('section');
+      g.className = 'a-lib-group'; g.dataset.kind = type === 'pano' ? 'image' : type;
+      const h = document.createElement('h5'); h.textContent = title + ' (' + rows.length + ')'; g.appendChild(h);
+      const ul = document.createElement('ul');
+      rows.forEach(en => {
+        const li = document.createElement('li');
+        const n = document.createElement('span'); n.className = 'a-lib-num'; n.textContent = en.num ? '#' + en.num : '—';
+        const name = document.createElement('span'); name.className = 'a-lib-row-name'; name.textContent = en.name || '(no name)';
+        li.append(n, name);
+        try {
+          const a = document.createElement('a');
+          a.href = new URL(Media.expand(en.link), location.href).href; a.target = '_blank'; a.rel = 'noopener';
+          a.textContent = 'Open'; a.setAttribute('aria-label', 'Open ' + (en.name || 'this link') + ' in a new tab');
+          li.appendChild(a);
+        } catch (e) { /* not a link we can open */ }
+        ul.appendChild(li);
+      });
+      g.appendChild(ul);
+      box.appendChild(g);
+    });
+  }
+  $('a-lib-make').addEventListener('click', () => {
+    closeDialog('a-settings');
+    if (state.photo !== true) { openDialog('a-room'); return; }
+    if (side.classList.contains('editing')) $('a-back').click();
+    if (!$('a-tabs').hidden) { selectTab('lib'); $('a-tab-lib').focus(); }
+  });
+
+  // Settings → Class link library → Where pupils start: the teacher's choice goes in the pupil link (create.js lib-share)
+  function drawStart() {
+    const box = $('lib-start-box'), sel = $('lib-start');
+    box.hidden = !entries.length;
+    const was = sel.value;
+    const opts = [['', 'They pick a room themselves']];
+    const here = $('in-pano').value.trim();
+    if (here) {
+      let name = 'this tour’s room';
+      try { name = decodeURIComponent(new URL(here).pathname.split('/').pop()) || name; } catch (e) { /* keep it */ }
+      if (/^(view|edit|uc|open)$/i.test(name) || !/\./.test(name)) name = 'this tour’s room';
+      opts.push(['current', 'The room in your preview: ' + name]);
+    }
+    entries.filter(en => en.type === 'pano').forEach(en => opts.push([en.link, (en.name || 'Room ' + (en.num || '')) + ' (from the sheet)']));
+    opts.push(['other', 'Another 360° photo (paste its link)']);
+    sel.innerHTML = '';
+    opts.forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); });
+    sel.value = opts.some(([v]) => v === was) ? was : '';
+    syncStartOther();
+  }
+  function syncStartOther() {
+    $('lib-start-other').hidden = $('lib-start').value !== 'other';
+    $('lib-start-help').hidden = $('lib-start').value === '';
+  }
+  $('lib-start').addEventListener('change', () => { syncStartOther(); if ($('lib-start').value === 'other') $('lib-start-url').focus(); });
   document.addEventListener('maker:state', () => {
     document.querySelectorAll('.a-lib-item').forEach(b => { b.disabled = state.photo !== true; });
   });
@@ -203,6 +267,7 @@
   // ------------------------------------------------------------- share, and settings
   $('a-share-btn').addEventListener('click', () => openDialog('a-sharing'));
   $('a-settings-btn').addEventListener('click', () => {
+    drawStart();
     $('a-classic').href = 'make-classic.html' + location.search;
     openDialog('a-settings');
   });

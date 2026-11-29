@@ -173,7 +173,8 @@ A teacher can put every link a class might use in one **Google Sheet**, so pupil
 3. Share the sheet as **Anyone with the link → Viewer**.
 4. In the maker, press **Settings**, open **Class link library** and paste the sheet's address. (A CSV file works too, such as `links/example.csv` in the GitHub folder, or its GitHub page's address.)
 5. Press **Check every link**. Each one is opened and marked ✓ OK, ⚠ Check, ✗ Problem, or ? (web pages: open them to look).
-6. Press **Copy a maker link for pupils** and give them that link. They get a **Class library** tab beside the tiles, with your links as buttons (filtered by type), and each thing's settings has **Choose from the class link library**.
+6. Under **What's in it** you can see every row, grouped by kind, with a link to open each one. **Make a tour with it** takes you straight to the **Class library** tab, so you can build an example tour yourself.
+7. Under **The link for your pupils**, choose **Where pupils start**: they pick a room themselves, the room in your preview, one of the sheet's photospheres, or another photo link. Then press **Copy the link for pupils** and give them that link. They get a **Class library** tab beside the tiles, with your links as buttons (filtered by type), and each thing's settings has **Choose from the class link library**.
 
 Good to know:
 - Once a pupil opens your maker link, every tour they make carries your sheet in its link. When they come back with **Keep working on a tour**, the Class library is still there, even if they haven't used it yet.

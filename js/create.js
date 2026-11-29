@@ -1596,8 +1596,20 @@
   });
   $('lib-reload').addEventListener('click', () => { $('lib-report').innerHTML = ''; loadLib(true); });
   $('lib-share').addEventListener('click', async () => {
-    const url = new URL('make.html?lib=' + encodeURIComponent(libValue), location.href).href;
-    try { await navigator.clipboard.writeText(url); status('lib-status', 'ok', 'Copied. Pupils who open <b>' + escapeHtml(url) + '</b> start with this library ready.'); }
+    // Where pupils start (style A, 29 Nov): a photosphere from the library, the room in the preview, another link,
+    // or nothing (they pick it themselves). It goes in the link as the photo (p=), a full address, not a library number.
+    const pick = $('lib-start') ? $('lib-start').value : '';
+    const start = pick === 'current' ? $('in-pano').value.trim()
+      : pick === 'other' ? $('lib-start-url').value.trim()
+      : pick ? fullLink(pick) : '';
+    if (pick === 'other' && !/^https?:\/\/\S+\.\S+/i.test(start)) {
+      status('lib-status', 'err', 'Paste the link to the 360° photo pupils should start in, or choose another option.');
+      $('lib-start-url').focus();
+      return;
+    }
+    const url = new URL('make.html?lib=' + encodeURIComponent(libValue) + (start ? '&p=' + encodeURIComponent(start) : ''), location.href).href;
+    const where = start ? ', starting in ' + escapeHtml($('lib-start').selectedOptions[0].textContent.replace(/^The room in your preview: /, '').replace(/ \(from the sheet\)$/, '')) : '';
+    try { await navigator.clipboard.writeText(url); status('lib-status', 'ok', 'Copied. Pupils who open <b>' + escapeHtml(url) + '</b> start with this library ready' + where + '.'); }
     catch (e) { status('lib-status', 'note', 'Copy this for pupils: <b>' + escapeHtml(url) + '</b>'); }
   });
 
