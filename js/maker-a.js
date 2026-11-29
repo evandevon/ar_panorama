@@ -149,7 +149,7 @@
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'a-room-pick';
       b.innerHTML = '<span class="a-room-pic" aria-hidden="true"></span><span class="a-room-name"></span>';
-      b.querySelector('.a-room-name').textContent = en.name || 'Room ' + (en.num || '');
+      b.querySelector('.a-room-name').textContent = en.name || 'Photosphere ' + (en.num || '');
       try {
         const img = new Image();
         img.alt = ''; img.loading = 'lazy';
@@ -214,7 +214,7 @@
       if (/^(view|edit|uc|open)$/i.test(name) || !/\./.test(name)) name = 'this tour’s room';
       opts.push(['current', 'The room in your preview: ' + name]);
     }
-    entries.filter(en => en.type === 'pano').forEach(en => opts.push([en.link, (en.name || 'Room ' + (en.num || '')) + ' (from the sheet)']));
+    entries.filter(en => en.type === 'pano').forEach(en => opts.push([en.link, (en.name || 'Photosphere ' + (en.num || '')) + ' (from the sheet)']));
     opts.push(['other', 'Another 360° photo (paste its link)']);
     sel.innerHTML = '';
     opts.forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); });

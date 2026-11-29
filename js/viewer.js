@@ -450,7 +450,9 @@
     if (mode === 'motion') setMode('drag');
     lc.yawObject.rotation.y = (yaw - cfg.yaw) * Math.PI / 180;
     lc.pitchObject.rotation.x = clampPitch(pitch * Math.PI / 180);
-    reportView();
+    // look-controls only turns the camera on its next frame, so tell the author page once it has (29 Nov: things added
+    // straight after "Show me" went where the preview had been facing)
+    requestAnimationFrame(() => requestAnimationFrame(reportView));
   }
 
   // ------------------------------------------------------------- looking around: phone motion

@@ -86,13 +86,14 @@
   // The Type column: exactly these words, written as here or with a capital first letter ("Image", "Video").
   // Each is the kind of card the link shows on.
   const TYPES = [['image', 'image'], ['video', 'video'], ['sound', 'audio'],
-    ['3D', 'model'], ['link', 'link'], ['document', 'doc'], ['room', 'pano']];   // room = a 360° photo (added 25 Nov)
+    ['3D', 'model'], ['link', 'link'], ['document', 'doc'], ['photosphere', 'pano']];   // a 360° photo, pupils can start in it (added 25 Nov as "room", renamed 29 Nov)
   const TYPE_LIST = TYPES.map(t => t[0]);
   /** The card type for a Type cell: '' when empty, null when it isn't one of the TYPES */
   function typeFrom(word) {
     const w = String(word || '').trim();
     if (!w) return '';
     const hit = TYPES.find(([t]) => w === t || w === t.charAt(0).toUpperCase() + t.slice(1) || (t === '3D' && w === '3d'));
+    if (!hit && (w === 'room' || w === 'Room')) return 'pano';   // the first name for photosphere (25–29 Nov): still read, never listed
     return hit ? hit[1] : null;
   }
   // The heading row: Number | Type | Name | Link (in that order; a sheet without a heading row is read in that order too).

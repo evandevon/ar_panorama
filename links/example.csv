@@ -1,4 +1,4 @@
-Number,"Type (image, video, sound, 3D, link, document)",Name,Link
+Number,"Type (image, video, sound, 3D, link, document, photosphere)",Name,Link
 1,video,Candle (tick See-through video on its card),videos/sample-candle.mp4
 2,image,Slate,panoramas/sample-slate.png
 3,image,Floor plan,panoramas/sample-plan.png

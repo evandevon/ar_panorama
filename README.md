@@ -43,7 +43,7 @@ The maker is made for computers, and works a bit like Tinkercad: the room is in 
 
 ## Pick your room
 
-The room is the 360° photo people look around in. Press **Room** at the top to change it. Paste a link to the photo, or pick one of the **Rooms from your teacher**. Any of these links work:
+The room is the 360° photo people look around in. Press **Room** at the top to change it. Paste a link to the photo, or pick one of the **Photospheres from your teacher**. Any of these links work:
 - a file in this website's GitHub folder (most reliable)
 - a Google Drive or Dropbox share link, shared as **Anyone with the link**
 - a direct link to a JPEG
@@ -169,7 +169,7 @@ Press **⤢ Open** on it in the preview to see what viewers will see.
 A teacher can put every link a class might use in one **Google Sheet**, so pupils choose from a list instead of pasting long links. QR codes stay small too: each chosen link is just a number like `#3` in the tour.
 
 1. Make a Google Sheet with these four columns, in this order: **Number | Type | Name | Link**. (In the maker, **Copy the heading row** copies the headings, ready to paste into cell A1.) Put one link per row. Any link that works elsewhere in the maker works here, including Google Drive.
-2. **Type** is one of: **image**, **video**, **sound**, **3D**, **link**, **document** or **room** (a capital first letter is fine). The link then only shows on that kind of card. **room** is for 360° photos: they show in **Pick your room** as **Rooms from your teacher**. Leave Type empty to show a link on every card.
+2. **Type** is one of: **image**, **video**, **sound**, **3D**, **link**, **document** or **photosphere** (a capital first letter is fine). The link then only shows on that kind of card. **photosphere** is for 360° photos: they show in **Pick your room** as **Photospheres from your teacher**, and pupils can start in one. Leave Type empty to show a link on every card. Pupils see each link's **Name**, not its number.
 3. Share the sheet as **Anyone with the link → Viewer**.
 4. In the maker, press **Settings**, open **Class link library** and paste the sheet's address. (A CSV file works too, such as `links/example.csv` in the GitHub folder, or its GitHub page's address.)
 5. Press **Check every link**. Each one is opened and marked ✓ OK, ⚠ Check, ✗ Problem, or ? (web pages: open them to look).

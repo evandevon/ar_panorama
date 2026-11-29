@@ -1114,9 +1114,14 @@
     sel.innerHTML = '';
     sel.appendChild(opt('', sp.ref && cur < 0 ? sp.ref + ' isn’t in the library any more' : 'Choose…'));
     const TYPE_NAME = { image: 'picture', video: 'video', audio: 'sound', model: '3D model', link: 'web page', doc: 'document' };
+    // Names only (29 Nov: the numbers mean nothing to pupils); a number is added only to tell apart two rows with the same name
+    const shown = lib.entries.filter((en, n) => fits(en) || n === cur);
+    const named = {};
+    shown.forEach(en => { const k = (en.name || en.link).toLowerCase(); named[k] = (named[k] || 0) + 1; });
     lib.entries.forEach((en, n) => {
       if (!fits(en) && n !== cur) return;
-      sel.appendChild(opt(n, (en.num ? en.num + ' · ' : '') + (en.name || en.link) + (!want && TYPE_NAME[en.type] ? ' (' + TYPE_NAME[en.type] + ')' : '')));
+      const name = en.name || en.link, twin = named[name.toLowerCase()] > 1 && en.num ? ' (#' + en.num + ')' : '';
+      sel.appendChild(opt(n, name + twin + (!want && TYPE_NAME[en.type] ? ' (' + TYPE_NAME[en.type] + ')' : '')));
     });
     if (sel.options.length === 1) sel.options[0].textContent = 'Nothing in the library for this kind of card';
     sel.value = cur >= 0 ? String(cur) : '';
@@ -1614,7 +1619,7 @@
   });
 
   // "Check every link": what each link is, and whether a phone will be able to use it, before any pupil does
-  const LIB_TYPE_NAME = { image: 'Picture', video: 'Video', audio: 'Sound', model: '3D model', link: 'Web page', doc: 'Document', pano: 'Room (360° photo)' };
+  const LIB_TYPE_NAME = { image: 'Picture', video: 'Video', audio: 'Sound', model: '3D model', link: 'Web page', doc: 'Document', pano: 'Photosphere' };
   const KIND_NAME = { image: 'Picture', video: 'Video', audio: 'Sound', model: '3D model', link: 'Web page', doc: 'Document', '': 'File' };
   const withTimeout = (p, ms) => Promise.race([p, new Promise(res => setTimeout(() => res({ state: 'unknown', msg: 'It took too long to answer. Try opening it.' }), ms))]);
   function loads(kind, url) {
@@ -1684,7 +1689,7 @@
           const dup = isDup(r.en);
           const res = r.res || { state: 'wait', kind: '…', msg: '' };
           const st = r.res ? stateOf(r) : 'wait';
-          const shows = r.en.type === 'pano' ? 'Pick your room' : r.en.type && r.en.type !== 'unknown' ? LIB_TYPE_NAME[r.en.type] + ' cards' : 'Every card';
+          const shows = r.en.type === 'pano' ? 'Pick your room (photospheres)' : r.en.type && r.en.type !== 'unknown' ? LIB_TYPE_NAME[r.en.type] + ' cards' : 'Every card';
           return '<tr class="lr-' + st + '"><td>' + escapeHtml(r.en.num || '–') + '</td><td><a href="' + escapeHtml(Media.expand(r.en.link)) + '" target="_blank" rel="noopener">' + escapeHtml(r.en.name || 'Row ' + r.en.row) + '</a></td><td>' + escapeHtml(shows) + '</td>' +
             '<td>' + escapeHtml(res.kind || '') + '</td><td><b>' + (STATE_WORD[st] || 'Checking…') + '</b> ' + (res.msg || '') +
             (dup ? ' <b>The same ' + (r.en.num && seen.get('n' + r.en.num) > 1 ? 'number' : 'name') + ' is used twice</b>, so pupils could get the wrong one.' : '') + '</td></tr>';
