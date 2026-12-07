@@ -194,6 +194,7 @@ A teacher can put every link a class might use in one **Google Sheet**, so pupil
 Good to know:
 - Once a pupil opens your maker link, every tour they make carries your sheet in its link. When they come back with **Keep working on a tour**, the Class library is still there, even if they haven't used it yet.
 - Fixing a link in the sheet fixes every tour that uses it, even printed ones.
+- **Changes reach pupils straight away.** A maker that's already open checks your sheet every 30 seconds (and when the pupil comes back to the tab). New, renamed or changed rows appear without reloading, and things pupils have already added from the library take their new link. Pupils see a short note when it happens. (Google can take up to a minute to pass on a change.)
 - Never change or reuse a row's number once tours use it.
 - If the sheet is deleted or unshared, those things go missing from tours.
 - For a see-through video, use type **video**; the pupil ticks **See-through video** on the card.

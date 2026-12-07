@@ -993,6 +993,7 @@
     if (openIndex === i) openIndex = -1; else if (openIndex > i) openIndex--;
     renderSpots(); spotsChanged(true);
     $('toast-text').textContent = 'Spot ' + (i + 1) + ' removed.';
+    $('toast-btn').hidden = false;
     $('toast').hidden = false;
     $('toast-btn').onclick = () => {
       spots.splice(Math.min(i, spots.length), 0, removed);
@@ -1169,7 +1170,7 @@
     const want = sp.type || '';
     const fits = en => en.type === 'pano' ? want === 'pano' : (!want || !en.type || en.type === 'unknown' || en.type === want);
     const cur = sp.ref ? lib.entries.indexOf(Library.find(lib.entries, sp.ref)) : -1;
-    const key = want + '|' + cur + '|' + lib.entries.length;
+    const key = want + '|' + cur + '|' + lib.entries.map(e => e.num + '/' + e.type + '/' + e.name).join('|');   // rebuilt when the sheet changes
     if (sel.dataset.key === key) return;
     sel.dataset.key = key;
     const opt = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; };
@@ -1652,6 +1653,52 @@
     renderSpots(); refresh();
     announce('library', { entries: lib ? lib.entries : [] });
   }
+  // ---- the class library stays live (7 Dec): the teacher's changes to the sheet reach an open maker without a reload.
+  // Every 30 s while the tab is showing (and as soon as it's shown again), the sheet is read again. If anything changed,
+  // the Class library tab, the cards' choosers, the rooms and Settings update in place, and things already in the room
+  // that came from the library (sp.ref) take their new link. Nothing is rebuilt, so a pupil mid-edit isn't interrupted.
+  // A sheet that can't be reached changes nothing.
+  const LIB_LIVE_MS = 30000;
+  let libLiveBusy = false, libLiveAt = 0;
+  const libSig = entries => JSON.stringify(entries.map(e => [e.num, e.type, e.name, e.link]));
+  async function refreshLibLive(force) {
+    if (!libValue || !lib || libLiveBusy || document.hidden || $('lib-check').disabled) return;
+    if (!force && Date.now() - libLiveAt < 10000) return;
+    libLiveBusy = true; libLiveAt = Date.now();
+    try {
+      const got = await Library.load(libValue, true);
+      if (got.value !== libValue || got.fromCopy || !lib || libSig(got.entries) === libSig(lib.entries)) return;
+      lib = got;
+      let moved = 0;
+      spots.forEach(sp => {
+        if (!sp.ref || HotSpots.kindOf(sp) === 'text') return;
+        const en = Library.find(lib.entries, sp.ref);
+        if (en && en.link !== sp.src) { sp.src = en.link; moved++; }
+      });
+      document.querySelectorAll('#spot-list > li').forEach((li, i) => {
+        const sp = spots[i];
+        if (!sp) return;
+        const box = li.querySelector('.sp-src');
+        if (box && sp.ref && box.value !== sp.src && document.activeElement !== box) box.value = sp.src;
+        syncCard(li, sp, i);
+        updateSummary(li, sp);
+      });
+      const n = lib.entries.length;
+      $('lib-n').textContent = '(' + n + ' link' + (n === 1 ? '' : 's') + ')';
+      status('lib-status', 'ok', n + ' link' + (n === 1 ? '' : 's') + ' ready. Updated from the sheet just now.');
+      announce('library', { entries: lib.entries });
+      if (moved) spotsChanged(true);
+      if ($('toast').hidden) {                                     // a gentle note (never over an Undo)
+        $('toast-text').textContent = 'The class link library has just been updated.';
+        $('toast-btn').hidden = true;
+        $('toast').hidden = false;
+        setTimeout(() => { if ($('toast-text').textContent.startsWith('The class link library')) { $('toast').hidden = true; $('toast-btn').hidden = false; } }, 5000);
+      }
+    } catch (e) { /* try again next time */ } finally { libLiveBusy = false; }
+  }
+  setInterval(refreshLibLive, LIB_LIVE_MS);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshLibLive(); });
+  window.addEventListener('focus', () => refreshLibLive());
   $('in-lib').addEventListener('change', () => {
     libValue = Library.idFrom($('in-lib').value);
     $('lib-report').innerHTML = '';
