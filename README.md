@@ -74,7 +74,7 @@ The room is the 360° photo people look around in. Press **Room** at the top to 
 | **Sound** | An MP3, M4A, WAV, OGG or similar file, or a YouTube video (just its sound) |
 | **Text** | Just type the words. The label becomes its heading. |
 | **Link** | A web page address. It becomes a button that opens the page in a new tab. Use it to link to another tour, too. |
-| **3D model** | A `.glb` file (best), or `.stl`, `.obj` or `.gltf`. See [3D models](#3d-models). |
+| **3D model** | A `.glb` file (best), or `.stl`, `.obj` or `.gltf`, or Tinkercad's OBJ zip (it can build itself). See [3D models](#3d-models). |
 | **Document** | A PDF, Word, PowerPoint or Excel file, or a Google Doc, Slides or Sheet. Viewers tap it to read it full screen. See [Documents](#documents). |
 
 A tour can have up to 20 things. iPhone photos (HEIC) and TIFFs won't show on most phones: save them as JPEG or PNG first.
@@ -152,6 +152,21 @@ A 3D model sits in the room as a real object, seen from the right angle as viewe
 - **Where to keep it:** the GitHub folder's `models/` folder, Dropbox, or Google Drive (set **Type → 3D model**). Not OneDrive.
 - **On its card:** drag the round handle to turn it, or use **Turn**, **Tilt** and **Roll**. **Spins slowly** keeps it turning. **Bright, flat colours** shows Tinkercad colours as you picked them.
 - **Brightness of all 3D models** (under the list) makes models match a dim or bright photo.
+
+#### Builds itself (Tinkercad models)
+
+A model made in Tinkercad can build itself in front of the viewer, each shape flying into place, like the [OBJ Exploder](https://evandevon.github.io/obj-exploder/) but inside the tour. No video needed.
+
+1. In Tinkercad choose **Export → .OBJ**. You get a zip file. Shapes you grouped stay together as one part, so ungroup anything that should move on its own first.
+2. Put the zip in the GitHub folder's `models/` folder (or Google Drive, shared as **Anyone with the link**), add a **3D model** and paste the zip's link.
+3. Tick **Build it in front of the viewer** in its **Builds itself** box, then choose:
+   - **What it does:** builds itself, comes apart, or comes apart then back together.
+   - **How the parts move:** drop in from the sky, stacked layers, layers and outwards, from the middle, along its length, from the sides, spiral or tumble.
+   - **Which parts go first:** layer by layer (from the bottom up when building), one part at a time, or all at once.
+   - **How far** the parts travel, **how long** it takes, whether parts **fade** as they travel, and **Keep doing it** to repeat.
+4. Press **▶ Try it in the preview**. (The preview otherwise keeps the model put together, so you can place it.)
+
+It starts when the model first shows: when the tour starts, after its delay, when its dot is found, or each time it's looked at (with *Shows: only while looked at*). **Start again** plays it again. Phones set to reduce motion show it finished, without the movement. The sample bridge is `models/sample-bridge.zip`.
 
 ### Documents
 
@@ -348,7 +363,7 @@ YouTube's rules say its player must stay visible (at least 200 × 200 pixels, no
 
 Other tour settings: `al=1` (line up with the real room), `bg=1` (keep sounds playing with the screen off), `mb=` (3D model brightness, when not 1), `p2` / `y2` / `n1` / `n2` (compare photospheres: second photo, its turn in degrees, and the names for the main and second photo), `lib=` (a class link library: a Google Sheet id, or a file's address), and `stats=1` (the stats panel; never put in QR codes).
 
-Each thing (`s=`) is: `link~yaw~pitch~flags~label~width°~corners~turn~delay~plan~layer~volume`
+Each thing (`s=`) is: `link~yaw~pitch~flags~label~width°~corners~turn~delay~plan~layer~volume~build`
 - **link:** the file or page; `t:` followed by words for text; `#3` for entry 3 of the class link library.
 - **width:** in degrees (or a % of the screen when floating). Under 10, it can have one decimal.
 - **corners** (pinned): eight whole-degree offsets from the centre, top-left, top-right, bottom-right, bottom-left, each as yaw,pitch.
@@ -357,6 +372,7 @@ Each thing (`s=`) is: `link~yaw~pitch~flags~label~width°~corners~turn~delay~pla
 - **plan** (floor-plan pictures): `across,down,turn`: where the photo was taken on the plan (in %) and the turn that lines the plan up.
 - **layer:** −3 to 3; higher sits in front where things overlap (left out when 0).
 - **volume:** 0–100 (left out when 100). On iPhones it only works for files in the GitHub folder or Google Drive.
+- **build** (3D models from Tinkercad's OBJ zip): `<what><style><order>[f][p][,distance×10][,seconds×10]`, e.g. `bklf` or `xtof,15,40`. What: `b` builds itself, `x` comes apart, `r` comes apart then back together. Style: `k` from the sky, `v` stacked layers, `m` layers and outwards, `r` from the middle, `a` along its length, `c` from the sides, `s` spiral, `t` tumble. Order: `l` layer by layer, `o` one part at a time, `a` all at once. `f` the parts fade, `p` keeps doing it. Distance ×1 and 3 seconds are left out.
 
 **Flags:** `l` plays or shows when looked at · `s` plays at start · `h` hidden · `r` loop · `d` appears after the dot · `o` 3D model spins · `f` 3D model in flat colours · `x` see-through video · `w` (with `x`) a WebM with its own transparency · `u` not hidden by masks · `e` video fades out at the end · `g` floats on the screen (yaw and pitch are then 0–100 across and down) · `a` / `v` / `i` / `k` / `m` / `p` sound / video / picture / link / 3D model / document, when the kind can't be told from the link.
 

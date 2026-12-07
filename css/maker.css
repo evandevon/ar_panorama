@@ -286,3 +286,6 @@ body.style-a:not(.has-room) .a-inroom { display: none; }
 .a-lib-num { min-width: 2.6em; font-weight: 800; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .a-lib-row-name { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .a-lib-group a { font-weight: 800; font-size: .85rem; }
+
+/* Builds itself box on a 3D model (7 Dec): the 3D model orange */
+.style-a .sc-box-build { --tint: var(--k-model); }

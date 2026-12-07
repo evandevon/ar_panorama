@@ -7,7 +7,7 @@
  *   preview=1 (inside the tour maker: no start card, editable spots), p2 / y2 / n1 / n2 (compare photospheres: a second
  *   photo, its turn, and the two photos' names).
  * In preview mode it talks to make.html with postMessage: tell({type:...}) out; window 'message' handler in.
- *   In: setYaw setSpots setCompare lookAt pinSpot selectSpot hoverSpot nudge setLayers setWindow setBrightness stopAll.
+ *   In: setYaw setSpots setCompare lookAt testBuild pinSpot selectSpot hoverSpot nudge setLayers setWindow setBrightness stopAll.
  *   Out: status compare view spotEdit spotSelect spotError layerPoint layerClose layerMove audio.
  * Sections (search for "// ---- <name>"): talking to the author page · start card · loading the panorama · sound ·
  *   looking around: drag · the author's preview: a phone-sized window · looking around: phone motion · entering ·
@@ -762,6 +762,8 @@
       spots.set(spotDefs);
     } else if (m.type === 'setCompare') {
       setCompare(m);
+    } else if (m.type === 'testBuild') {
+      if (spots) spots.testBuild(m.index);                     // a Tinkercad model building itself, once
     } else if (m.type === 'lookAt') {
       lookAt(m.yaw, m.pitch);
     } else if (m.type === 'pinSpot') {

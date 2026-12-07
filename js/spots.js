@@ -130,7 +130,8 @@
     const plan = validPlan(s.plan) && kind === 'image' ? s.plan.map(n => Math.round(n)).join(',') : '';
     const z = clampZ(s.z) || '';                               // layer order among overlapping things (0 = as placed)
     const vol = (kind === 'audio' || kind === 'video') && clampVol(s.vol) !== 100 ? String(clampVol(s.vol)) : '';   // 0–100; full is left out
-    return [escField(src), Math.round(s.yaw), Math.round(s.pitch), flags, escField(label), w, pin, rot, delay, plan, z, vol].join('~').replace(/~+$/, '');
+    const build = kind === 'model' ? encodeBuild(s.build) : '';   // a Tinkercad model that builds itself (or comes apart)
+    return [escField(src), Math.round(s.yaw), Math.round(s.pitch), flags, escField(label), w, pin, rot, delay, plan, z, vol, build].join('~').replace(/~+$/, '');
   }
   function decodeSpot(str) {
     str = String(str || '');
@@ -162,8 +163,30 @@
       plan: (() => { const n = String(parts[9] || '').split(',').map(Number); return validPlan(n) ? n : null; })(),   // floor plan: you-are-here x, y (%), turn (°)
       rot: (() => { const r = String(parts[7] || '').split(',').map(Number); return r.length === 3 && r.every(Number.isFinite) ? r : [0, 0, 0]; })(),
       z: old ? 0 : clampZ(parts[10]),   // layer order: + in front of overlapping things, − behind them
-      vol: old || parts[11] == null || parts[11] === '' ? 100 : clampVol(parts[11])   // sounds and videos: volume 0–100
+      vol: old || parts[11] == null || parts[11] === '' ? 100 : clampVol(parts[11]),   // sounds and videos: volume 0–100
+      build: old ? null : decodeBuild(parts[12])        // 3D models from Tinkercad's OBJ zip: builds itself / comes apart
     };
+  }
+  // ---- Builds itself (field 13, added 7 Dec): "<what><style><order>[f][p][,distance×10][,seconds×10]", e.g. "bkl" or "xtof,15,40"
+  //   what: b builds itself · x comes apart · r comes apart, then back together
+  //   style (from Ev's OBJ Exploder): m layers + outward · r from the middle · v stacked layers · a along its length ·
+  //     c sideways · s spiral · t tumble · k from the sky
+  //   order: l layer by layer · o one part at a time · a all at once · f the parts fade · p keeps doing it
+  //   Never change what these letters mean: printed QR codes depend on them.
+  const BUILD_STYLES = { m: 'mixed', r: 'radial', v: 'vertical', a: 'along', c: 'across', s: 'spiral', t: 'tumble', k: 'sky' };
+  const BUILD_DIRS = { b: 'in', x: 'out', r: 'both' }, BUILD_ORDERS = { l: 'layer', o: 'seq', a: 'all' };
+  const keyOf = (map, v) => Object.keys(map).find(k => map[k] === v);
+  function decodeBuild(str) {
+    const m = /^([bxr])([mrvacstk])([loa])([fp]*)(?:,(\d*))?(?:,(\d*))?$/.exec(String(str || '').trim());
+    if (!m) return null;
+    return { dir: BUILD_DIRS[m[1]], style: BUILD_STYLES[m[2]], order: BUILD_ORDERS[m[3]], fade: m[4].includes('f'), repeat: m[4].includes('p'),
+      dist: m[5] ? Math.max(0.2, Math.min(5, +m[5] / 10)) : 1, secs: m[6] ? Math.max(0.5, Math.min(20, +m[6] / 10)) : 3 };
+  }
+  function encodeBuild(b) {
+    if (!b || !keyOf(BUILD_DIRS, b.dir)) return '';
+    const dist = Math.round((b.dist || 1) * 10), secs = Math.round((b.secs || 3) * 10);
+    return (keyOf(BUILD_DIRS, b.dir) + (keyOf(BUILD_STYLES, b.style) || 'k') + (keyOf(BUILD_ORDERS, b.order) || 'l') +
+      (b.fade ? 'f' : '') + (b.repeat ? 'p' : '') + ',' + (dist !== 10 ? dist : '') + ',' + (secs !== 30 ? secs : '')).replace(/,+$/, '');
   }
   const validPlan = p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite);
   const Z_MAX = 3;
@@ -235,6 +258,7 @@
             rot: Array.isArray(d.rot) ? d.rot.slice() : [0, 0, 0], spin: !!d.spin, delay: d.delay || 0, z: clampZ(d.z), vol: d.vol == null ? 100 : clampVol(d.vol) });
           applyZ(old); applyVolume(old);
           if (old.isModel && !!d.flat !== !!old.flat) { old.flat = !!d.flat; applyLook(old); }
+          if (old.isModel && JSON.stringify(d.build || null) !== JSON.stringify(old.build || null)) { old.build = d.build || null; old.buildT0 = 0; old.buildKey = ''; }
           if (old.isImage) setPlan(old, d.plan);
           if (old.labelEl) { old.labelEl.textContent = labelText(old); old.labelEl.hidden = !labelText(old); }
           next.push(old);
@@ -573,13 +597,15 @@
       // A Google Drive model is downloaded first (with this website's key, js/settings.js). Its link doesn't say
       // what kind of file it is, so the first bytes do: "glTF" = GLB, "{" = glTF text, an STL's header, or OBJ text.
       if (/drive\.google\.com|docs\.google\.com\/uc|^gd:/i.test(Media.expand(s.src).trim()) && Media.canDownloadDrive(s.src)) loadDriveModel(s);
-      else loadModel(s, Media.resolveMediaUrl(s.src, 'model').url, /\.stl(\?|#|$)/i.test(Media.expand(s.src)) ? 'stl' : /\.obj(\?|#|$)/i.test(Media.expand(s.src)) ? 'obj' : 'gltf');
+      else loadModel(s, Media.resolveMediaUrl(s.src, 'model').url, /\.stl(\?|#|$)/i.test(Media.expand(s.src)) ? 'stl' : /\.obj(\?|#|$)/i.test(Media.expand(s.src)) ? 'obj'
+        : /\.zip(\?|#|$)/i.test(Media.expand(s.src)) ? 'zip' : 'gltf');
     }
 
     function modelFormat(buf) {
       const b = new Uint8Array(buf, 0, Math.min(buf.byteLength, 512));
       const head = String.fromCharCode.apply(null, b.subarray(0, 4));
       if (head === 'glTF') return 'gltf';
+      if (head === 'PK\u0003\u0004') return 'zip';                    // a zip: Tinkercad's OBJ export
       const text = new TextDecoder().decode(b).replace(/^\uFEFF/, '').trimStart();
       if (text[0] === '{') return 'gltf';
       if (buf.byteLength >= 84 && 84 + new DataView(buf).getUint32(80, true) * 50 === buf.byteLength) return 'stl';   // binary STL
@@ -624,6 +650,26 @@
         applyLook(s);
         if (s.el) s.el.classList.add('loaded');
       };
+      if (format === 'zip') {
+        // Tinkercad's Export → .OBJ: a zip with the .obj (one object per shape) and the .mtl (their colours)
+        (buf ? Promise.resolve(buf) : fetch(url, { mode: 'cors' }).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }))
+          .then(readZip).then(files => {
+            const name = ext => Object.keys(files).find(n => n.toLowerCase().endsWith(ext) && !/(^|\/)__MACOSX\//.test(n));
+            const objName = name('.obj');
+            if (!objName) throw new Error('no obj');
+            const text = f => f ? new TextDecoder().decode(f) : '';
+            const model = parseTinkercad(text(files[objName]), text(files[name('.mtl')]));
+            if (!model) throw new Error('empty');
+            s.parts = model.parts; s.partSize = model.size;
+            const holder = new THREE_.Group(); holder.add(model.group); holder.updateMatrixWorld(true);
+            s.fit.setObject3D('mesh', holder);
+            ready(holder);
+            if (s.build && s.parts.length < 2) opts.onError(s.index, 'This model is all one piece, so it can’t build itself. In Tinkercad, ungroup the shapes that should move separately, then export as .OBJ again.');
+          }).catch(e => fail(/no obj|empty/.test(e && e.message) ? 'This zip has no 3D model in it. In Tinkercad choose Export → .OBJ, and use the zip it gives you.'
+            : typeof DecompressionStream === 'undefined' ? 'This browser can’t open zip files. Update it (Safari 16.4 or later, or Chrome).' : undefined));
+        return;
+      }
+      if (s.build) opts.onError(s.index, 'Builds itself needs Tinkercad’s .OBJ export (a zip file). In Tinkercad choose Export → .OBJ and use that zip.');
       if (format === 'stl') {
         (buf ? Promise.resolve(buf) : fetch(url, { mode: 'cors' }).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })).then(buf => {
           const geo = parseSTL(buf);
@@ -678,6 +724,94 @@
           m.needsUpdate = true;
         }
       });
+    }
+
+    // ---- Tinkercad's OBJ zip (7 Dec)
+    // A small zip reader: files stored or deflated (what Tinkercad and computers make), using the browser's own
+    // DecompressionStream, so there's no library to load. Returns { name: Uint8Array }.
+    async function readZip(buf) {
+      const dv = new DataView(buf), u8 = new Uint8Array(buf), out = {};
+      let e = -1;
+      for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65558); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+      if (e < 0) throw new Error('not a zip');
+      const count = dv.getUint16(e + 10, true);
+      let p = dv.getUint32(e + 16, true);
+      for (let n = 0; n < count && dv.getUint32(p, true) === 0x02014b50; n++) {
+        const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+        const nameLen = dv.getUint16(p + 28, true), extraLen = dv.getUint16(p + 30, true), commentLen = dv.getUint16(p + 32, true);
+        const local = dv.getUint32(p + 42, true);
+        const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nameLen));
+        p += 46 + nameLen + extraLen + commentLen;
+        if (!/\.(obj|mtl)$/i.test(name)) continue;                 // only what a Tinkercad model needs
+        const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
+        const data = u8.subarray(start, start + csize);
+        if (method === 0) out[name] = data;
+        else if (method === 8) out[name] = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      }
+      return out;
+    }
+    // One part per Tinkercad shape (its "o" object), coloured from the .mtl, each turning about its own centre.
+    // For the animation each part knows its height layer, where it is from the middle, and a spin of its own
+    // (the same sums as Ev's OBJ Exploder, https://evandevon.github.io/obj-exploder/). Tinkercad is Z-up.
+    function parseTinkercad(objText, mtlText) {
+      const T = THREE, cols = {};
+      let cur = null;
+      mtlText.split(/\r?\n/).forEach(l => {
+        const p = l.trim().split(/\s+/);
+        if (p[0] === 'newmtl') cur = p[1];
+        else if (p[0] === 'Kd' && cur) cols[cur] = [+p[1], +p[2], +p[3]];
+      });
+      const V = [], objs = [];
+      cur = null;
+      const begin = n => { cur = { name: n, mat: null, tris: [] }; objs.push(cur); };
+      objText.split(/\r?\n/).forEach(l => {
+        const p = l.trim().split(/\s+/);
+        if (p[0] === 'v') V.push([+p[1], +p[2], +p[3]]);
+        else if (p[0] === 'o') begin(p[1] || 'part');
+        else if (p[0] === 'usemtl') { if (!cur) begin('part'); cur.mat = p[1]; }
+        else if (p[0] === 'f') {
+          if (!cur) begin('part');
+          const ix = p.slice(1).map(x => { const i = parseInt(x, 10); return i < 0 ? V.length + i : i - 1; });
+          for (let k = 1; k < ix.length - 1; k++) cur.tris.push(ix[0], ix[k], ix[k + 1]);
+        }
+      });
+      const list = objs.filter(o => o.tris.length).map(o => {
+        const pos = new Float32Array(o.tris.length * 3);
+        o.tris.forEach((vi, j) => { const v = V[vi] || [0, 0, 0]; pos[j * 3] = v[0]; pos[j * 3 + 1] = v[1]; pos[j * 3 + 2] = v[2]; });
+        const g = new T.BufferGeometry();
+        g.setAttribute('position', new T.BufferAttribute(pos, 3));
+        g.computeVertexNormals(); g.computeBoundingBox();
+        return { geo: g, col: cols[o.mat] || [0.75, 0.78, 0.8] };
+      });
+      if (!list.length) return null;
+      const all = new T.Box3();
+      list.forEach(p => all.union(p.geo.boundingBox));
+      const C = all.getCenter(new T.Vector3()), S = all.getSize(new T.Vector3()), size = Math.max(S.x, S.y, S.z) || 1;
+      const tol = size * 0.004, levels = [];
+      list.map(p => p.geo.boundingBox.min.z).sort((a, b) => a - b).forEach(b => { if (!levels.length || b - levels[levels.length - 1] > tol) levels.push(b); });
+      const longX = S.x >= S.y, group = new T.Group();
+      group.rotation.x = -Math.PI / 2;                                // Tinkercad is Z-up; the scene is Y-up
+      const parts = list.map((p, i) => {
+        const c = p.geo.boundingBox.getCenter(new T.Vector3());
+        const layer = levels.findIndex(l => Math.abs(l - p.geo.boundingBox.min.z) <= tol);
+        p.geo.translate(-c.x, -c.y, -c.z);                            // turn about its own centre
+        const mat = new T.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05, flatShading: true });
+        mat.color.setRGB(p.col[0], p.col[1], p.col[2]);               // like a glTF's colours ("Bright, flat colours" shows them as picked)
+        const mesh = new T.Mesh(p.geo, mat);
+        mesh.position.copy(c);
+        group.add(mesh);
+        const radial = c.clone().sub(C), flat = new T.Vector3(radial.x, radial.y, 0);
+        const r = k => { const x = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+        return { mesh, mat, c, layer, radial, flat,
+          spinAxis: new T.Vector3(r(1) - 0.5, r(2) - 0.5, r(3) - 0.5).normalize(), spinAmt: (0.6 + r(4)) * Math.PI,
+          along: longX ? new T.Vector3(radial.x, 0, 0) : new T.Vector3(0, radial.y, 0),
+          across: longX ? new T.Vector3(0, radial.y, 0) : new T.Vector3(radial.x, 0, 0) };
+      });
+      const n = levels.length;
+      parts.slice().sort((p, q) => q.layer - p.layer || (q.c.x - p.c.x) || (q.c.y - p.c.y))
+        .forEach((p, k, seq) => { p.seq = seq.length > 1 ? k / (seq.length - 1) : 0; });
+      parts.forEach(p => { p.order = n > 1 ? p.layer / (n - 1) : 0; });
+      return { group, parts, size };
     }
 
     // STL (from Tinkercad, Fusion, 3D-printing sites): binary or text
@@ -1609,6 +1743,75 @@
       });
     }
 
+    // ---------------------------------------------------------- Builds itself (Tinkercad OBJ zips, 7 Dec)
+    // The parts start apart and come together (or the other way, or both) when the model first shows: when the tour
+    // starts, after its delay, when its dot is found, or each time it's looked at. In the author's preview the model
+    // stays together (so it can be placed) unless "Try it" asked for a run (testBuild).
+    const BUILD_REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const _bz = new THREE.Vector3(0, 0, 1), _bq = new THREE.Quaternion();
+    const BUILD_MOVES = {                       // each returns [offset, turn] for a part at t (0 together, 1 apart); g = a layer's lift
+      mixed: (p, t, g) => [p.flat.clone().multiplyScalar(t * 0.6).add(new THREE.Vector3(0, 0, p.layer * g * t))],
+      radial: (p, t) => [p.radial.clone().multiplyScalar(t * 1.1)],
+      vertical: (p, t, g) => [new THREE.Vector3(0, 0, p.layer * g * t)],
+      along: (p, t) => [p.along.clone().multiplyScalar(t * 1.2)],
+      across: (p, t, g, size) => [p.across.clone().multiplyScalar(t * 2.2).add(new THREE.Vector3(0, 0, p.layer * size * 0.06 * t))],
+      spiral: (p, t, g) => {
+        const h = p.flat.clone().multiplyScalar(1 + 0.7 * t).applyAxisAngle(_bz, t * Math.PI * 0.6);
+        return [h.sub(p.flat).add(new THREE.Vector3(0, 0, p.layer * g * t)), new THREE.Quaternion().setFromAxisAngle(_bz, t * Math.PI * 0.6)];
+      },
+      tumble: (p, t, g) => [p.radial.clone().multiplyScalar(t * 0.9).add(new THREE.Vector3(0, 0, (p.layer + 1) * g * 0.6 * t)),
+        new THREE.Quaternion().setFromAxisAngle(p.spinAxis, p.spinAmt * t)],
+      sky: (p, t, g, size) => [new THREE.Vector3(0, 0, size * 1.1 * t)]
+    };
+    const BUILD_HOLD = 0.4, BUILD_PAUSE = 0.8, BUILD_GAP = 1.2;   // seconds: before it starts, between apart and together, between repeats
+    function buildLength(B) { return BUILD_HOLD + B.secs + (B.dir === 'both' ? BUILD_PAUSE + B.secs : 0); }
+    function stepBuild(s, visible) {
+      const B = s.build;
+      let v = 0;                                                       // 0 = together, 1 = apart
+      if (B) {
+        const live = opts.editable ? !!s.buildTest : visible && started && !waiting(s);
+        if (!live) {
+          s.buildT0 = 0;
+          v = opts.editable ? 0 : B.dir === 'in' ? 1 : 0;
+        } else if (BUILD_REDUCED) {
+          v = B.dir === 'out' ? 1 : 0;                                // no movement: just how it ends
+        } else {
+          const now = performance.now();
+          if (!s.buildT0) s.buildT0 = now;
+          let t = (now - s.buildT0) / 1000;
+          const len = buildLength(B), c = x => Math.min(1, Math.max(0, x));
+          if (B.repeat && !opts.editable) t %= len + BUILD_GAP;
+          else if (opts.editable && t > len + 1) { s.buildTest = 0; s.buildT0 = 0; }
+          if (B.dir === 'in') v = 1 - c((t - BUILD_HOLD) / B.secs);
+          else if (B.dir === 'out') v = c((t - BUILD_HOLD) / B.secs);
+          else v = t < BUILD_HOLD + B.secs + BUILD_PAUSE ? c((t - BUILD_HOLD) / B.secs) : 1 - c((t - BUILD_HOLD - B.secs - BUILD_PAUSE) / B.secs);
+        }
+      }
+      const key = v + '|' + (B ? B.style + B.order + B.dist + B.fade : '');
+      if (s.buildKey === key) return;                                // nothing has moved
+      s.buildKey = key;
+      const order = B ? B.order : 'all', span = order === 'layer' ? 0.4 : order === 'seq' ? 0.8 : 0;
+      const move = BUILD_MOVES[B ? B.style : 'sky'] || BUILD_MOVES.sky, size = s.partSize || 1, dist = B ? B.dist : 1;
+      s.parts.forEach(p => {
+        const k0 = order === 'layer' ? 1 - p.order : order === 'seq' ? p.seq : 0;
+        const k = Math.min(1, Math.max(0, (v - k0 * span) / (1 - span)));
+        const t = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;   // ease in and out
+        const [off, turn] = t ? move(p, t, size * 0.16, size) : [null, null];
+        p.mesh.position.copy(p.c);
+        if (off) p.mesh.position.add(off.multiplyScalar(dist));
+        p.mesh.quaternion.copy(turn || _bq);
+        const a = B && B.fade ? 1 - t : 1;                           // fades as it travels; gone once it's fully away
+        if (p.mat.transparent !== a < 1) { p.mat.transparent = a < 1; p.mat.needsUpdate = true; }
+        p.mat.opacity = a;
+        p.mesh.visible = a > 0.01;
+      });
+    }
+    // The author's preview: play the build once ("▶ Try it" on the card)
+    function testBuild(i) {
+      const s = spots.find(x => x.index === i);
+      if (s && s.parts && s.build) { s.buildTest = 1; s.buildT0 = 0; }
+    }
+
     // Put a model in its place, size and turn it, and work out the box it covers on screen
     const _c = new THREE.Vector3(), _d = new THREE.Vector3(), _q = [];
     function placeModel(s, camera, w, h, dt) {
@@ -1629,6 +1832,7 @@
       // hidden until its dot is looked at; or only while looked at
       const show = !(s.dwell && !s.revealed && !opts.editable) && !(s.play === 'look' && !opts.editable && !s.el.classList.contains('shown'));
       o.visible = show && !!s.maxDim;
+      if (s.parts) stepBuild(s, o.visible);
       if (!s.localBox) { s.boxW = 0; return; }
       // screen box: project the corners of its (turned, scaled) bounding box
       s.fit.object3D.updateMatrixWorld(true);
@@ -2349,6 +2553,7 @@
         if (s.dwell) { conceal(s); s.dwellT = 0; s.seen = false; }
         if (s.delay > 0) { s.appeared = false; s.appearAt = 0; if (s.el) s.el.classList.remove('appear'); if (s.dotEl) s.dotEl.classList.remove('appear'); }
         if (s.el) s.el.classList.remove('shown');
+        s.buildT0 = 0;                                                 // builds itself again
         expand(s, false);
       });
       started = false;
@@ -2356,12 +2561,12 @@
     }
 
     return {
-      set, update, start, unlock, stopAll, restart, suspend, resume, setMuted, setSelected, setHover, pinSpot, setBrightness, stats, setDebugHide,
+      set, update, start, unlock, stopAll, restart, suspend, resume, setMuted, setSelected, setHover, pinSpot, setBrightness, stats, setDebugHide, testBuild,
       get count() { return spots.length; },
       get hasLook() { return spots.some(s => s.play === 'look' || s.dwell); },
       // anything that changes as the tour goes on (plays, appears, is revealed), so "Start again" means something
       get hasMedia() { return spots.some(s => !s.isStill); },
-      get canRestart() { return spots.some(s => !s.isStill || s.delay > 0 || s.dwell || s.play === 'look' || s.vanish); }
+      get canRestart() { return spots.some(s => !s.isStill || s.delay > 0 || s.dwell || s.play === 'look' || s.vanish || s.build); }
     };
   }
 
@@ -2408,6 +2613,7 @@
     if (d.play === 'look') return no('It only shows while it’s looked at.');
     if (d.plan) return no('It has a floor plan.');
     if (kind === 'model' && d.spin) return no('It spins.');
+    if (kind === 'model' && d.build) return no('It builds itself.');
     return { ok: true, kind: kind, why: '' };
   };
   global.HotSpots.guessKind = guessKind;

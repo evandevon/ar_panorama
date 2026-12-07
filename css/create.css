@@ -459,6 +459,12 @@ ul.tips { margin: 8px 0 0; padding-left: 20px; color: var(--ink-soft); font-size
 .sc-box { --tint: var(--line-strong); padding: 8px 12px 12px; border: 1px solid color-mix(in srgb, var(--tint) 35%, var(--line)); border-left: 3px solid var(--tint);
   border-radius: 8px; background: color-mix(in srgb, var(--tint) 6%, var(--field)); }
 .sc-box-play { --tint: var(--t-play); } .sc-box-look { --tint: var(--t-look); } .sc-box-place { --tint: var(--t-place); }
+.sc-box-build { --tint: var(--brass); }   /* Builds itself (3D models) */
+.sp-build-set { margin-top: 8px; }
+.sp-build-range { display: block; margin-top: 10px; font-size: .9rem; }
+.sp-build-range input { width: 100%; }
+.sp-build-range output { font-weight: 700; margin-left: 4px; }
+.sp-build-try { margin-top: 10px; }
 .sc-box-h { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font: 700 .74rem/1.2 var(--sans); letter-spacing: .08em; text-transform: uppercase;
   color: color-mix(in srgb, var(--tint) 70%, var(--ink)); }
 .sc-box-ico { width: 15px; height: 15px; flex: none; }

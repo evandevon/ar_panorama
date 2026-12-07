@@ -560,9 +560,14 @@
   const CHEVRON = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
   // Small icons for the boxes on a spot card (clock: timing; eye: looks; arrows: size and place)
   const boxIcon = d => '<svg class="sc-box-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+  // How a Tinkercad model's parts can move (the letters in the link are in spots.js, "Builds itself")
+  const BUILD_STYLE_NAMES = [['sky', 'Drop in from the sky'], ['vertical', 'Stacked layers'], ['mixed', 'Layers and outwards'], ['radial', 'From the middle'],
+    ['along', 'Along its length'], ['across', 'From the sides'], ['spiral', 'Spiral'], ['tumble', 'Tumble']];
+  const BUILD_DEFAULT = { dir: 'in', style: 'sky', order: 'layer', fade: true, repeat: false, dist: 1, secs: 3 };
   const BOX_ICONS = {
     play: boxIcon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
     look: boxIcon('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+    build: boxIcon('<path d="M3 21h18M6 21v-6h5v6M13 21V9h5v12"/><path d="M8 11V7M15.5 6V2"/><path d="m6.5 8 1.5-1.5L9.5 8M14 3.5l1.5-1.5L17 3.5"/>'),
     place: boxIcon('<path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/>')
   };
   const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
@@ -655,6 +660,27 @@
           '<label class="check sp-spin-row"><input type="checkbox" class="sp-spin"><span>Spins slowly</span></label>' +
           '<label class="check sp-flat-row"><input type="checkbox" class="sp-flat"><span>Bright, flat colours <span class="help-inline">— matte, with the colours as you picked them, like Tinkercad shows them. Untick for the file’s own materials (shinier, often paler).</span></span></label>' +
         '</div>' +
+        // Builds itself (3D models from Tinkercad's .OBJ export, 7 Dec): Ev's OBJ Exploder, inside the tour
+        '<div class="sc-box sc-box-build" role="group" aria-labelledby="' + id + '-hbuild">' +
+          '<p class="sc-box-h" id="' + id + '-hbuild">' + BOX_ICONS.build + 'Builds itself</p>' +
+          '<label class="check sp-build-row"><input type="checkbox" class="sp-build"><span>Build it in front of the viewer <span class="help-inline">— each Tinkercad shape flies into place. Needs Tinkercad’s <b>Export → .OBJ</b> zip file as the link.</span></span></label>' +
+          '<div class="sp-build-set" hidden>' +
+            '<div class="sc-grid">' +
+              '<label class="sp-row">What it does<select class="sp-build-dir">' +
+                '<option value="in">Builds itself</option><option value="out">Comes apart</option><option value="both">Comes apart, then back together</option></select></label>' +
+              '<label class="sp-row">How the parts move<select class="sp-build-style">' +
+                BUILD_STYLE_NAMES.map(([v, n]) => '<option value="' + v + '">' + n + '</option>').join('') + '</select></label>' +
+              '<label class="sp-row">Which parts go first<select class="sp-build-order">' +
+                '<option value="layer">Layer by layer</option><option value="seq">One part at a time</option><option value="all">All at once</option></select></label>' +
+            '</div>' +
+            '<label class="sp-build-range">How far they travel <output class="sp-build-dist-out"></output><input type="range" class="sp-build-dist" min="0.5" max="3" step="0.1"></label>' +
+            '<label class="sp-build-range">How long it takes <output class="sp-build-secs-out"></output><input type="range" class="sp-build-secs" min="1" max="12" step="0.5"></label>' +
+            '<label class="check"><input type="checkbox" class="sp-build-fade"><span>Parts fade in and out as they travel</span></label>' +
+            '<label class="check"><input type="checkbox" class="sp-build-repeat"><span>Keep doing it <span class="help-inline">— again and again</span></span></label>' +
+            '<p class="help sp-build-when"></p>' +
+            '<button type="button" class="btn small sp-build-try">▶ Try it in the preview</button>' +
+          '</div>' +
+        '</div>' +
         '<div class="sc-box sc-box-place" role="group" aria-labelledby="' + id + '-hplace">' +
           '<p class="sc-box-h" id="' + id + '-hplace">' + BOX_ICONS.place + 'Size and place</p>' +
           '<div class="sp-place"><span class="sp-where"></span>' +
@@ -722,6 +748,7 @@
     q('.sp-stk-mp4').name = q('.sp-stk-webm').name = 'stk-' + (++stkGroups);
     q('.sp-stk-webm').checked = !!sp.alpha; q('.sp-stk-mp4').checked = !sp.alpha;
     q('.sp-flat').checked = !!sp.flat;
+    syncBuild(li, sp);
     li.dataset.index = i;
     li.addEventListener('focusin', () => selectCard(i, false, true));
     q('.sc-toggle').addEventListener('click', () => { openCard(openIndex === i ? -1 : i, false); selectCard(i, false, true); });
@@ -869,6 +896,25 @@
     }));
     q('.sp-spin').addEventListener('change', e => { sp.spin = e.target.checked; updateSummary(li, sp); spotsChanged(true); });
     q('.sp-flat').addEventListener('change', e => { sp.flat = e.target.checked; updateSummary(li, sp); spotsChanged(true); });
+    // Builds itself: the box's settings make up sp.build (null = off)
+    const buildChanged = () => { syncBuild(li, sp); syncCard(li, sp, i); spotsChanged(true); };
+    q('.sp-build').addEventListener('change', e => {
+      if (e.target.checked) {
+        sp.build = Object.assign({}, BUILD_DEFAULT, sp.buildWas || {});
+        if (!sp.flat) { sp.flat = true; q('.sp-flat').checked = true; }   // Tinkercad's colours, as picked
+      } else { sp.buildWas = sp.build; sp.build = null; }
+      buildChanged();
+      if (sp.build) post({ type: 'testBuild', index: i });             // show it straight away
+    });
+    [['.sp-build-dir', 'dir'], ['.sp-build-style', 'style'], ['.sp-build-order', 'order']].forEach(([c, k]) =>
+      q(c).addEventListener('change', e => { if (sp.build) { sp.build[k] = e.target.value; buildChanged(); post({ type: 'testBuild', index: i }); } }));
+    [['.sp-build-dist', 'dist'], ['.sp-build-secs', 'secs']].forEach(([c, k]) => {
+      q(c).addEventListener('input', e => { if (sp.build) { sp.build[k] = +e.target.value; syncBuild(li, sp); } });
+      q(c).addEventListener('change', () => { if (sp.build) { buildChanged(); post({ type: 'testBuild', index: i }); } });
+    });
+    [['.sp-build-fade', 'fade'], ['.sp-build-repeat', 'repeat']].forEach(([c, k]) =>
+      q(c).addEventListener('change', e => { if (sp.build) { sp.build[k] = e.target.checked; buildChanged(); } }));
+    q('.sp-build-try').addEventListener('click', () => post({ type: 'testBuild', index: i }));
     q('.sp-show').addEventListener('click', () => post({ type: 'lookAt', yaw: sp.yaw, pitch: sp.pitch }));
     q('.sp-remove').addEventListener('click', () => removeSpot(i));
     q('.sc-more').addEventListener('change', () => syncCard(li, sp, i));     // keeps "(n on)" up to date
@@ -990,6 +1036,19 @@
     q('.sp-plan-turn-out').textContent = sp.plan[2] + '°';
   }
 
+  // The Builds itself box shows sp.build (and remembers its settings while it's switched off)
+  function syncBuild(li, sp) {
+    const q = c => li.querySelector(c), b = sp.build || Object.assign({}, BUILD_DEFAULT, sp.buildWas || {});
+    q('.sp-build').checked = !!sp.build;
+    q('.sp-build-dir').value = b.dir; q('.sp-build-style').value = b.style; q('.sp-build-order').value = b.order;
+    q('.sp-build-dist').value = b.dist; q('.sp-build-dist-out').textContent = '×' + (+b.dist).toFixed(1);
+    q('.sp-build-secs').value = b.secs; q('.sp-build-secs-out').textContent = (+b.secs).toFixed(1).replace(/\.0$/, '') + ' seconds';
+    q('.sp-build-fade').checked = !!b.fade; q('.sp-build-repeat').checked = !!b.repeat;
+    const when = sp.dwell ? 'when the viewer finds its dot' : sp.delay > 0 ? 'when it appears, ' + sp.delay + ' seconds after the viewer starts'
+      : sp.play === 'look' ? 'each time the viewer looks at it' : 'when the viewer starts the tour';
+    q('.sp-build-when').textContent = 'It ' + (b.dir === 'out' ? 'comes apart' : b.dir === 'both' ? 'comes apart and back together' : 'builds itself') + ' ' + when + '.' +
+      (b.repeat ? ' Then it keeps doing it.' : '') + ' In the preview it stays put together so you can place it.';
+  }
   function syncCard(li, sp, i) {
     const q = c => li.querySelector(c);
     li.classList.toggle('no-src', !sp.src.trim());
@@ -1078,6 +1137,9 @@
     zRow.hidden = !inRoom(sp) || (!overlaps && !z);
     // 3D models only: spinning and flat colours (in "How it looks")
     q('.sp-spin-row').hidden = q('.sp-flat-row').hidden = !isModel || !sp.src.trim();
+    q('.sp-build-row').hidden = !isModel || !sp.src.trim();
+    q('.sp-build-set').hidden = q('.sp-build-row').hidden || !sp.build;
+    if (!q('.sp-build-row').hidden) syncBuild(li, sp);
     q('.sp-z-out').textContent = z > 0 ? 'in front' + (z > 1 ? ' (' + z + ' steps)' : '') : z < 0 ? 'behind' + (z < -1 ? ' (' + -z + ' steps)' : '') : 'as placed';
     li.querySelector('.sp-z[data-z="-1"]').disabled = z <= -3;
     li.querySelector('.sp-z[data-z="1"]').disabled = z >= 3;
