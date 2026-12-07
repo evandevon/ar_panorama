@@ -830,6 +830,7 @@
     frontAt: (x, y) => front.hiddenAt(x, y),
     offscreen: $('spots-offscreen'),
     onActivity: () => {},                    // (the background sound used to be turned down here; the author decides volumes now)
+    onModel: (i, info) => tell({ type: 'modelInfo', index: i, zip: !!info.zip, parts: info.parts || 0, src: spotDefs[i] ? spotDefs[i].src : null }),
     onError: (i, msg) => { (Stats.problems = Stats.problems || {})[i] = msg; tell({ type: 'spotError', index: i, message: msg, src: spotDefs[i] ? spotDefs[i].src : null }); if (!PREVIEW) console.warn('Video spot ' + (i + 1) + ': ' + msg); },
     onNeedTap: (text, fix) => {
       hint(text, 6000);

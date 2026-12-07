@@ -318,6 +318,15 @@
       else status('pano2-status', 'err', escapeHtml(m.message));
     } else if (m.type === 'view') {
       viewYaw = m.yaw; viewPitch = m.pitch || 0;
+    } else if (m.type === 'modelInfo') {
+      // what kind of 3D model file loaded: Builds itself is only for Tinkercad's OBJ zip (Drive links don't show it)
+      const sp = spots[m.index], li = $('spot-list').children[m.index];
+      const same = !!sp && (m.src == null || [m.src, Media.expand(m.src)].map(x => String(x).trim()).some(x => x === sp.src.trim() || x === Media.expand(sp.src).trim() || x === Media.shorten(sp.src)));
+      if (same && li) {
+        const was = sp.modelZip;
+        sp.modelZip = m.zip;
+        if (was !== m.zip) { const before = !!sp.build; syncCard(li, sp, m.index); if (before !== !!sp.build) spotsChanged(true); }
+      }
     } else if (m.type === 'spotError') {
       const sp = spots[m.index];
       // an error that arrives late, about a file this spot no longer uses, is ignored
@@ -772,6 +781,7 @@
 
     let typing = 0;
     q('.sp-src').addEventListener('input', e => {
+      delete sp.modelZip;                                       // a new link: the preview says again what it is
       // OneDrive's Share → Embed gives a bit of HTML: keep just its address
       const embedded = Media.fromEmbedCode(e.target.value);
       if (embedded) { e.target.value = embedded; sp.type = 'doc'; sp.autoDoc = true; }
@@ -899,6 +909,7 @@
     // Builds itself: the box's settings make up sp.build (null = off)
     const buildChanged = () => { syncBuild(li, sp); syncCard(li, sp, i); spotsChanged(true); };
     q('.sp-build').addEventListener('change', e => {
+      sp.buildAutoOff = false;
       if (e.target.checked) {
         sp.build = Object.assign({}, BUILD_DEFAULT, sp.buildWas || {});
         if (!sp.flat) { sp.flat = true; q('.sp-flat').checked = true; }   // Tinkercad's colours, as picked
@@ -1138,7 +1149,12 @@
     zRow.hidden = !inRoom(sp) || (!overlaps && !z);
     // 3D models only: spinning and flat colours (in "How it looks")
     q('.sp-spin-row').hidden = q('.sp-flat-row').hidden = !isModel || !sp.src.trim();
-    q('.sp-build-row').hidden = !isModel || !sp.src.trim();
+    // Builds itself is only for Tinkercad's OBJ zip: known from the link's ending, or (Drive) from what the preview loaded
+    const modelFile = Media.expand(sp.src.trim()).split(/[?#]/)[0].toLowerCase();
+    const isZip = /\.zip$/.test(modelFile) ? true : /\.(glb|gltf|stl|obj)$/.test(modelFile) ? false : sp.modelZip;
+    q('.sp-build-row').hidden = !isModel || !sp.src.trim() || isZip !== true;
+    if (q('.sp-build-row').hidden && sp.build && (isZip === false || !isModel)) { sp.buildWas = sp.build; sp.build = null; sp.buildAutoOff = true; }   // not for this file
+    else if (isModel && isZip === true && sp.buildAutoOff && !sp.build) { sp.build = sp.buildWas; sp.buildAutoOff = false; }        // a zip again: back as it was
     q('.sp-build-set').hidden = q('.sp-build-row').hidden || !sp.build;
     if (!q('.sp-build-row').hidden) syncBuild(li, sp);
     q('.sp-z-out').textContent = z > 0 ? 'in front' + (z > 1 ? ' (' + z + ' steps)' : '') : z < 0 ? 'behind' + (z < -1 ? ' (' + -z + ' steps)' : '') : 'as placed';

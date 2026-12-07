@@ -597,8 +597,17 @@
       // A Google Drive model is downloaded first (with this website's key, js/settings.js). Its link doesn't say
       // what kind of file it is, so the first bytes do: "glTF" = GLB, "{" = glTF text, an STL's header, or OBJ text.
       if (/drive\.google\.com|docs\.google\.com\/uc|^gd:/i.test(Media.expand(s.src).trim()) && Media.canDownloadDrive(s.src)) loadDriveModel(s);
-      else loadModel(s, Media.resolveMediaUrl(s.src, 'model').url, /\.stl(\?|#|$)/i.test(Media.expand(s.src)) ? 'stl' : /\.obj(\?|#|$)/i.test(Media.expand(s.src)) ? 'obj'
-        : /\.zip(\?|#|$)/i.test(Media.expand(s.src)) ? 'zip' : 'gltf');
+      else {
+        const url = Media.resolveMediaUrl(s.src, 'model').url, full = Media.expand(s.src);
+        const known = /\.stl(\?|#|$)/i.test(full) ? 'stl' : /\.obj(\?|#|$)/i.test(full) ? 'obj' : /\.zip(\?|#|$)/i.test(full) ? 'zip'
+          : /\.(glb|gltf)(\?|#|$)/i.test(full) ? 'gltf' : '';
+        if (known) loadModel(s, url, known);
+        // a link that doesn't say what it is (7 Dec): look at the file's first bytes, as for Google Drive, so a Tinkercad
+        // zip works too; if the file can't be read here, load it as before (a glTF)
+        else fetch(url, { mode: 'cors' }).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+          .then(buf => { const f = modelFormat(buf); loadModel(s, url, f, f === 'gltf' ? undefined : buf); })
+          .catch(() => loadModel(s, url, 'gltf'));
+      }
     }
 
     function modelFormat(buf) {
@@ -661,6 +670,7 @@
             const model = parseTinkercad(text(files[objName]), text(files[name('.mtl')]));
             if (!model) throw new Error('empty');
             s.parts = model.parts; s.partSize = model.size;
+            if (opts.onModel) opts.onModel(s.index, { zip: true, parts: model.parts.length });
             const holder = new THREE_.Group(); holder.add(model.group); holder.updateMatrixWorld(true);
             s.fit.setObject3D('mesh', holder);
             ready(holder);
@@ -669,6 +679,7 @@
             : typeof DecompressionStream === 'undefined' ? 'This browser can’t open zip files. Update it (Safari 16.4 or later, or Chrome).' : undefined));
         return;
       }
+      if (opts.onModel) opts.onModel(s.index, { zip: false });       // the maker only offers Builds itself for zips
       if (s.build) opts.onError(s.index, 'Builds itself needs Tinkercad’s .OBJ export (a zip file). In Tinkercad choose Export → .OBJ and use that zip.');
       if (format === 'stl') {
         (buf ? Promise.resolve(buf) : fetch(url, { mode: 'cors' }).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })).then(buf => {
