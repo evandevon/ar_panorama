@@ -1,9 +1,0 @@
-Number,Type,Name,Link
-1,video,Candle,videos/sample-candle.mp4
-2,image,Slate,panoramas/sample-slate.png
-3,3D,Inkwell,models/sample-inkwell.glb
-4,link,ABC Education,https://www.abc.net.au/education
-5,sound,Clock,audio/clock-tick.mp3
-6,photo,Mystery,panoramas/sample-slate.png
-7,photosphere,Sample classroom,panoramas/sample-room.jpg
-8,Room,Old classroom,panoramas/sample-room.jpg
