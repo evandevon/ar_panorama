@@ -674,7 +674,7 @@
             const holder = new THREE_.Group(); holder.add(model.group); holder.updateMatrixWorld(true);
             s.fit.setObject3D('mesh', holder);
             ready(holder);
-            if (s.build && s.parts.length < 2) opts.onError(s.index, 'This model is all one piece, so it can’t build itself. In Tinkercad, ungroup the shapes that should move separately, then export as .OBJ again.');
+            if (s.build && s.parts.length < 2) opts.onError(s.index, 'This model is all one piece, so it can’t build itself. In Tinkercad, ungroup it (or use Bundle instead of Group, which keeps the shapes separate), then export as .OBJ again.');
           }).catch(e => fail(/no obj|empty/.test(e && e.message) ? 'This zip has no 3D model in it. In Tinkercad choose Export → .OBJ, and use the zip it gives you.'
             : typeof DecompressionStream === 'undefined' ? 'This browser can’t open zip files. Update it (Safari 16.4 or later, or Chrome).' : undefined));
         return;
@@ -761,7 +761,7 @@
       }
       return out;
     }
-    // One part per Tinkercad shape (its "o" object), coloured from the .mtl, each turning about its own centre.
+    // One part per Tinkercad shape (its "o" object), coloured face by face from the .mtl, each turning about its own centre.
     // For the animation each part knows its height layer, where it is from the middle, and a spin of its own
     // (the same sums as Ev's OBJ Exploder, https://evandevon.github.io/obj-exploder/). Tinkercad is Z-up.
     function parseTinkercad(objText, mtlText) {
@@ -774,7 +774,7 @@
       });
       const V = [], objs = [];
       cur = null;
-      const begin = n => { cur = { name: n, mat: null, tris: [] }; objs.push(cur); };
+      const begin = n => { cur = { name: n, mat: null, tris: [], mats: [] }; objs.push(cur); };
       objText.split(/\r?\n/).forEach(l => {
         const p = l.trim().split(/\s+/);
         if (p[0] === 'v') V.push([+p[1], +p[2], +p[3]]);
@@ -783,7 +783,7 @@
         else if (p[0] === 'f') {
           if (!cur) begin('part');
           const ix = p.slice(1).map(x => { const i = parseInt(x, 10); return i < 0 ? V.length + i : i - 1; });
-          for (let k = 1; k < ix.length - 1; k++) cur.tris.push(ix[0], ix[k], ix[k + 1]);
+          for (let k = 1; k < ix.length - 1; k++) { cur.tris.push(ix[0], ix[k], ix[k + 1]); cur.mats.push(cur.mat); }
         }
       });
       const list = objs.filter(o => o.tris.length).map(o => {
@@ -792,7 +792,16 @@
         const g = new T.BufferGeometry();
         g.setAttribute('position', new T.BufferAttribute(pos, 3));
         g.computeVertexNormals(); g.computeBoundingBox();
-        return { geo: g, col: cols[o.mat] || [0.75, 0.78, 0.8] };
+        // A Multicolor group in Tinkercad is one object holding several colours (a usemtl for each), so give
+        // every face its own colour from the .mtl rather than one colour for the whole part.
+        const colOf = m => cols[m] || [0.75, 0.78, 0.8];
+        if (new Set(o.mats).size > 1) {
+          const c = new Float32Array(pos.length);
+          o.mats.forEach((m, t) => { const k = colOf(m); for (let v = 0; v < 3; v++) c.set(k, (t * 3 + v) * 3); });
+          g.setAttribute('color', new T.BufferAttribute(c, 3));
+          return { geo: g, col: [1, 1, 1], multi: true };
+        }
+        return { geo: g, col: colOf(o.mats[0]) };
       });
       if (!list.length) return null;
       const all = new T.Box3();
@@ -806,7 +815,7 @@
         const c = p.geo.boundingBox.getCenter(new T.Vector3());
         const layer = levels.findIndex(l => Math.abs(l - p.geo.boundingBox.min.z) <= tol);
         p.geo.translate(-c.x, -c.y, -c.z);                            // turn about its own centre
-        const mat = new T.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05, flatShading: true });
+        const mat = new T.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05, flatShading: true, vertexColors: !!p.multi });
         mat.color.setRGB(p.col[0], p.col[1], p.col[2]);               // like a glTF's colours ("Bright, flat colours" shows them as picked)
         const mesh = new T.Mesh(p.geo, mat);
         mesh.position.copy(c);

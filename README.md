@@ -157,7 +157,10 @@ A 3D model sits in the room as a real object, seen from the right angle as viewe
 
 A model made in Tinkercad can build itself in front of the viewer, each shape flying into place, like the [OBJ Exploder](https://evandevon.github.io/obj-exploder/) but inside the tour. No video needed.
 
-1. In Tinkercad choose **Export → .OBJ**. You get a zip file. Shapes you grouped stay together as one part, so ungroup anything that should move on its own first.
+1. In Tinkercad choose **Export → .OBJ**. You get a zip file. How you join shapes decides how they move:
+   - **Group** (union) joins shapes into one part that flies in as one piece. That's handy for things that belong together, like a roof and its chimney. Holes always need a Group. Multicolour groups keep all their colours.
+   - **Bundle** keeps every shape as its own part, so each one flies in separately. Use it to keep shapes together in Tinkercad without changing the build.
+   - Loose shapes (not grouped or bundled) each fly in on their own too.
 2. Put the zip in the GitHub folder's `models/` folder (or Google Drive, shared as **Anyone with the link**), add a **3D model** and paste the zip's link. The **Builds itself** box only appears for a Tinkercad zip, not for `.glb`, `.stl` or `.obj` files. (For a Google Drive link it appears once the preview has opened the file.)
 3. Tick **Build it in front of the viewer** in its **Builds itself** box, then choose:
    - **What it does:** builds itself, comes apart, or comes apart then back together.
